@@ -1,72 +1,108 @@
-# SPELLL, lemmatisation agentique du wolof : un dossier par livrable
+# Agentic lemmatization for a low-resource language: Wolof
 
-Sujet 1, sous-thème 3 (morphologie / lemmatisation). Langue : wolof (UD Wolof-WTB, test caché).
+AI Agents course project (M2 NLP, Université Paris Cité): topic 1, theme 3 (morphology, inflection, lemmatization). Data: UD Wolof-WTB.
 
 ```
-common/          données, métriques, clients LLM (GPT-5, Ollama), cache, sandbox, suivi d'expériences
-task1_baseline/  Livrable 1 : baseline GPT-5 (payé une fois) + Qwen/Ollama + analyse des faiblesses
-task2_tools/     Livrable 2 : outils, validateur, magasin d'artefacts, API HTTP, serveur MCP, évaluation des outils
-task3_agent/     Livrable 3 : agent ReAct (1 ou 2 étages), multi-agent, interface web
-reporting/       Livrables 4 et 5 : tables générées, plans du rapport et de l'article
-setup/           installation d'Ollama sans droits root
-tests/           faux serveurs OpenAI/Ollama, test des transports, test des 3 modes
+common/          data, metrics, LLM clients (OpenAI, Ollama), cache, sandbox, experiment tracking
+task1_baseline/  Deliverable 1: non-LLM and LLM baselines, error analysis
+task2_tools/     Deliverable 2: tools, validator, artefact store, HTTP API, MCP server, tool evaluation
+task3_agent/     Deliverable 3: ReAct agent (1 or 2 stages), multi-agent, web interface
+reporting/       Deliverables 4 and 5: generated tables, report and paper outlines
+setup/           Ollama installation without root access
+tests/           fake OpenAI and Ollama servers, transport tests, tests of the 3 agent modes
 ```
 
-Aucune dépendance externe : bibliothèque standard Python 3.10+. Lancer toutes les commandes depuis la racine du projet.
+Python 3.10+ standard library only. `setup/setup_ollama.sh` may install `zstandard` to unpack Ollama. Run every command from the project root.
 
-## 0. Données (une fois)
+## 0. Data
 
 ```
 bash common/download_data.sh
 ```
 
-Le jeu de test est écrit dans `.hidden/wolof/` à la racine du projet (ou dans `$HIDDEN_DIR` si défini ; l'ancien emplacement `~/.spelll_hidden` est encore lu s'il existe). Aucun modèle ni agent ne le lit : il sert uniquement à l'évaluation finale. Ne le copiez pas dans `data/`.
+The test set is written to `.hidden/wolof/` (or `$HIDDEN_DIR`). It is used for evaluation only: no annotated test lemma is shown to a model or an agent. Do not copy it into `data/`.
 
-## 1. Livrable 1 : évaluation / baseline (`bash run_task1.sh`)
+## 1. Deliverable 1: baselines
 
-Un seul script enchaîne tout : `bash run_task1.sh` (gratuit : données, baselines sans LLM sur 5 graines, résumé). Les étapes payantes ou GPU sont activées par variables : `RUN_GPT=1` (clé `OPENAI_API_KEY` dans le terminal) et `RUN_OLLAMA=1` (Ollama démarré). Exemple complet : `RUN_GPT=1 RUN_OLLAMA=1 bash run_task1.sh`. Le détail des étapes suit.
+```
+bash run_task1.sh
+```
 
-1. Baselines sans LLM : `python3 -m task1_baseline.run_nonllm_baselines --language wolof`
-2. GPT-5, **une seule fois**. Toujours d'abord à blanc :
-   ```
-   export OPENAI_API_KEY=...        (dans le terminal uniquement)
-   python3 -m task1_baseline.run_llm_baseline --language wolof --provider openai --model gpt-5.1 --reasoning-effort none --dry-run
-   python3 -m task1_baseline.run_llm_baseline --language wolof --provider openai --model gpt-5.1 --reasoning-effort none --price-in 1.25 --price-out 10 --yes
-   ```
-   Toutes les réponses sont écrites dans `results/task1/cache_gpt-5.1.jsonl`, indexées par un hash du modèle, des paramètres et des messages. Relancer, même après un crash, ne repaie rien. `--offline` interdit tout appel. **Gardez ce fichier et partagez-le avec votre binôme.**
-3. Qwen via Ollama (gratuit) : `python3 -m task1_baseline.run_llm_baseline --language wolof --provider ollama --model qwen3:8b`
-4. Résumé court : `python3 -m task1_baseline.summary_task1 --language wolof` écrit `results/task1/summary.md` (score avec IC, écart apparié à l'identité, coût).
-5. Variabilité du tirage des 100 paires : `--seed N --tag sN` (baselines sans LLM et LLM) écrit des résultats séparés. `--think --tag think` relance qwen3 avec raisonnement.
-6. Analyse : `python3 -m task1_baseline.analyze_weaknesses --language wolof` écrit `results/task1/weaknesses.md` (résultats avec IC, taxonomie d'erreurs, structure de la tâche, table de décision « quelles sous-tâches ont besoin de décomposition agentique / persistance »). Les runs d'agents de la tâche 3 y apparaissent aussi.
+This runs the data download, the non-LLM baselines on 5 seeds and the summary, at no cost. LLM steps are enabled with variables:
 
-Trois conditions LLM : `forms0` (formes isolées, sans exemple), `forms100` (formes isolées + 100 paires gold), `sent100` (phrases entières + 100 paires gold). forms vs sent isole l'effet du contexte ; forms0 vs forms100 isole l'effet des exemples (convention de lemme).
+| Variable | Effect |
+|---|---|
+| `REPLAY=1` | replays GPT and Qwen answers from `results/task1/cache_*.jsonl`, with no key and no GPU |
+| `RUN_GPT=1` | calls GPT-5.1 (paid, needs `OPENAI_API_KEY`) |
+| `RUN_OLLAMA=1` | calls Qwen3 8B (Ollama must be running) |
 
-Coût gpt-5.1 : tarif de 1,25 $ (entrée) et 10 $ (sortie) par million de tokens. Le coût de chaque run est calculé à partir des tokens comptés par l'API et affiché à la fin (`--price-in`, `--price-out`). Plafond dur : 72 appels x 8000 tokens de sortie, environ 6 dollars.
+To run the models:
 
-## 2. Livrable 2 : outils et ressources
+```
+export OPENAI_BASE_URL=https://api.openai.com/v1
+read -rs OPENAI_API_KEY && export OPENAI_API_KEY
+bash setup/setup_ollama.sh qwen3:8b
+RUN_GPT=1 RUN_OLLAMA=1 bash run_task1.sh
+```
 
-- `morphtools.py` : `ToolBox` (concordance, pairs, attested, stem_candidates, edit_scripts, run_python, validate_rules, show_rules, note, list_artefacts).
-- `validator.py` : validateur de règles (score sur paires gold et dev caché, trois pistes : `rules`, `closed`, `open`).
-- `artefacts.py` : magasin d'artefacts versionné (`*_vN.py`, `best_*.py`, `history.json`, `notes.md`, `closed_table.json`).
-- API HTTP : `python3 -m task2_tools.tool_server --language wolof --port 8765` (GET `/tools`, POST `/call`).
-- Serveur MCP (stdio, JSON-RPC) : `python3 -m task2_tools.mcp_server --language wolof`.
-- Évaluation des outils sans LLM : `python3 -m task2_tools.eval_tools --language wolof` (couverture et rappel@k des candidats de lemme, avec et sans texte brut).
+`OPENAI_BASE_URL` matters on platforms that preset it to their own gateway, such as SSP Cloud Onyxia.
 
-## 3. Livrable 3 : agent
+Three LLM conditions:
+
+- `forms0`: isolated forms, no example
+- `forms100`: isolated forms and 100 gold (form, lemma) pairs
+- `sent100`: whole sentences and the 100 pairs
+
+Outputs are `results/task1/summary.md` (scores with confidence intervals, paired difference with identity, cost) and `results/task1/weaknesses.md`.
+
+Error analysis on the development set, used to design the agent:
+
+```
+python3 -m task1_baseline.dev_eval --provider openai --model gpt-5.1
+python3 -m task1_baseline.dev_eval --provider ollama --model qwen3:8b
+```
+
+It writes `results/task1_dev/analysis_<model>.md`. Add `--offline` to replay from the cache.
+
+Every LLM answer is cached under a hash of the model, parameters and messages, so a rerun costs nothing.
+
+## 2. Deliverable 2: resources and tools
+
+```
+bash run_task2.sh
+```
+
+This downloads the Wolof Wikipedia dump of 2026-11-01 if `data/wolof/external.json` is missing, then evaluates the lemma candidate tool with and without it. Set `WIKI_DUMP_URL` to use another dump. Wikimedia eventually removes old dumps.
+
+- `morphtools.py`: `ToolBox` with 10 tools (concordance, pairs, attested, stem_candidates, edit_scripts, run_python, validate_rules, show_rules, note, list_artefacts)
+- `validator.py`: scores rules on the gold pairs and on development pairs, with three tracks (`rules`, `closed`, `open`)
+- `artefacts.py`: versioned artefact store (`*_vN.py`, `best_*.py`, `history.json`, `notes.md`, `closed_table.json`)
+- HTTP API: `python3 -m task2_tools.tool_server --language wolof --port 8765` (GET `/tools`, POST `/call`)
+- MCP server (stdio, JSON-RPC): `python3 -m task2_tools.mcp_server --language wolof`
+
+Set `EXTERNAL_RAW=1` to add the Wikipedia sentences to the raw text seen by the tools.
+
+## 3. Deliverable 3: agent
 
 ```
 python3 -m task3_agent.run_experiment --language wolof --provider ollama --model qwen3:8b --mode react
---mode react2   étage 1 : table CLOSED des mots-outils, étage 2 : règles des classes ouvertes
---mode multi    Explorateur / Codeur / Critique, artefacts partagés
---transport local|http|mcp   mêmes outils, trois façons de les appeler
 ```
-Interface web : `python3 -m task3_agent.app` puis http://127.0.0.1:8000. Ablations : `bash run_task3_ablations.sh`.
-Chaque exécution écrit `trace.jsonl` (étapes, pensée, action, observation), `diagnostics.json` (réponses illisibles), `artefacts/`, `usage.json`, `run.log`.
-Pour utiliser GPT-5 comme agent (non recommandé, coûteux) : `--provider openai`.
 
-## 4. Livrables 4 et 5
+| Option | Meaning |
+|---|---|
+| `--mode react` | single ReAct loop |
+| `--mode react2` | stage 1 builds a closed-class table, stage 2 writes open-class rules |
+| `--mode multi` | Explorer, Coder and Critic with shared artefacts |
+| `--transport local\|http\|mcp` | three ways to call the same tools |
+| `--provider openai` | GPT as the agent model (paid) |
 
-`python3 -m reporting.make_tables` produit `results/tables.md` : journal chronologique des expériences (test), trajectoires de dev par version, utilité des outils. `reporting/report_outline.md` et `reporting/paper_outline.md` indiquent quel tableau alimente quelle section.
+Each run writes `trace.jsonl` (step, thought, action, observation), `diagnostics.json` (unreadable answers), `artefacts/`, `usage.json` and `run.log`. Agent runs are cached too: change `--seed` or add `--no-cache` for a new sample.
+
+Web interface: `python3 -m task3_agent.app`, then http://127.0.0.1:8000. Ablations: `bash run_task3_ablations.sh`.
+
+## 4. Deliverables 4 and 5
+
+`python3 -m reporting.make_tables` writes `results/tables.md`. `reporting/report_outline.md` and `reporting/paper_outline.md` map each table to a section.
 
 ## Docker
 
@@ -77,25 +113,32 @@ docker cp spelll-t1:/app/results ./results_docker
 docker run --rm -p 127.0.0.1:8000:8000 spelll
 ```
 
-`REPLAY=1` rejoue les réponses GPT et Qwen depuis `results/task1/cache_*.jsonl`, sans clé ni GPU. Ces deux fichiers doivent être présents au moment du `docker build`. Sans `REPLAY=1`, seules les baselines sans LLM tournent. L'interface est sur http://127.0.0.1:8000 (provider `mock` sans Ollama). Pour utiliser un Ollama de la machine hôte sous Linux, ajoutez `--add-host=host.docker.internal:host-gateway` ; Ollama doit alors écouter sur une adresse accessible au conteneur.
+Both cache files must be in `results/task1/` at build time for `REPLAY=1`. Without it, only the non-LLM baselines run. The web interface works with the `mock` provider when no Ollama is available. To reach an Ollama running on a Linux host, add `--add-host=host.docker.internal:host-gateway`; Ollama must listen on an address the container can reach.
 
-## Évaluation
+## Evaluation
 
-- Métrique principale : exact match du lemme contre le gold UD (minuscules), par token. Découpes : tous, lemme≠forme, formes absentes des 100 paires, classes ouverte / fermée, par UPOS.
-- Intervalles de confiance : bootstrap par phrases ; différences appariées dans `analyze_weaknesses.py`.
-- Métrique indépendante des conventions : F1 de conflation par paires de formes (proche des évaluations de stemmers). C'est un proxy, pas une tâche aval réelle (recherche d'information, étiquetage, analyse) : aucune n'est implémentée.
-- Limite à écrire dans le rapport : le test est vu à chaque évaluation. Les décisions de conception se prennent sur le dev (trajectoires par version) ; les chiffres de test à citer sont ceux des configurations figées. Rapporter le test de toutes les variantes essayées gonfle les résultats (comparaisons multiples).
+- Main metric: per-token exact match of the lowercased lemma against UD gold. Breakdowns: all, lemma different from form, forms unseen in the 100 pairs, open and closed classes, UPOS.
+- Confidence intervals: sentence bootstrap. Paired differences are in `analyze_weaknesses.py`.
+- Convention-independent metric: F1 on conflation of form pairs. It is a proxy: no downstream task is implemented.
+- Test outputs were inspected in a first analysis. Design decisions are made on the development set only, and reported test figures should come from frozen configurations.
+- The agent validator scores rules on development labels, so the agent sees more annotation than the 100 pairs given to the baselines.
 
-## Ce qui n'a PAS été testé
+## Status
 
-- Aucun appel réel à GPT-5, Ollama ou Qwen : tous les tests passent par de faux serveurs et un client scripté (plomberie, formats, cache, repli sur réponses invalides). Les chiffres obtenus pendant ces tests (« 94 % », « 74,7 % ») ne valent rien.
-- Paramètres de l'API GPT-5 (`max_completion_tokens`, `reasoning_effort`, `response_format` json_schema, pas de `temperature`) écrits de mémoire : sur HTTP 400 à cause de `response_format`, le code se replie sur du JSON libre ; pour les autres paramètres, vérifiez la doc et corrigez `OpenAIClient` dans `common/llm.py`.
-- `setup/setup_ollama.sh` : nom de l'archive Linux non vérifié (le script essaie `.tar.zst` puis `.tgz`), non exécuté. Si Datalab propose déjà Ollama ou un endpoint compatible, utilisez-le avec `OLLAMA_HOST=...`.
-- Serveur MCP : protocole écrit à la main (initialize, tools/list, tools/call), testé avec le client maison, pas avec un client MCP tiers.
-- Image Docker : construite et testée par `.github/workflows/docker.yml` à chaque push (vérifiez que le run est vert avant de transmettre).
-- Qwen3-8B sur CPU est lent. Sans GPU, prenez `qwen3:4b` ou `qwen3:1.7b`, gardez `think` désactivé (défaut) et fixez `--num-ctx`. Ollama tronque en silence au-delà de `num_ctx`.
-- Cache des runs d'agents : relancer la même configuration rejoue les réponses. Pour un nouvel échantillon, changez `--seed` ou ajoutez `--no-cache`.
-## Sources des données
+Run on SSP Cloud Onyxia (NVIDIA A2 GPU) with real services:
 
-- UD Wolof-WTB (Cheikh Bamba Dione), licence CC BY-SA 4.0 : https://universaldependencies.org/treebanks/wo_wtb
-- Wikipédia en wolof, dump du 1er novembre 2026, licence CC BY-SA : https://wo.wikipedia.org
+- GPT-5.1 and Qwen3 8B baselines, on test and development
+- `setup/setup_ollama.sh`
+- Wikipedia download and tool evaluation
+- HTTP tool server startup and `/tools`
+
+Not verified yet:
+
+- agent runs and web interface with a real model
+- MCP server with a third-party MCP client (only tested with the project client)
+- Docker image build (check the `docker.yml` run under GitHub Actions)
+
+## Data sources
+
+- UD Wolof-WTB (Cheikh Bamba Dione), CC BY-SA 4.0: https://universaldependencies.org/treebanks/wo_wtb
+- Wolof Wikipedia, dump of 2026-11-01, CC BY-SA: https://wo.wikipedia.org
