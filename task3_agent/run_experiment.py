@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -106,7 +107,7 @@ def main():
         if args.think:
             options["think"] = True
         base = make_client(args.provider, args.model, **options)
-        client = base if args.no_cache else CachedClient(base, OUT / f"cache_{re.sub(r'[^A-Za-z0-9.]+', '-', base.model)}.jsonl")
+        client = base if args.no_cache else CachedClient(base, OUT / f"cache_{re.sub(r'[^A-Za-z0-9.]+', '-', base.model)}.jsonl", offline=os.environ.get("REPLAY") == "1")
     client.response_schema = prompts.ACTION_SCHEMA
     ctx_chars = int(args.num_ctx * 2.2)
 

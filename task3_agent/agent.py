@@ -11,6 +11,10 @@ from task2_tools.validator import IDENTITY
 VERSION_PATTERN = re.compile(r"version (\d+) \((\w+)\):.*best \w+ so far ([0-9.]+) \(v(\d+)\)")
 
 
+def portable(text):
+    return re.sub(r'File "[^"]*[/\\]', 'File "', str(text)).replace(str(Path(__file__).resolve().parents[1]), ".")
+
+
 class ReactAgent:
     def __init__(self, client, tools, task, workdir, role="solo", allowed=None, max_steps=15, patience=4, ctx_chars=36000, log=print, notes_reader=None):
         self.client = client
@@ -117,7 +121,7 @@ class ReactAgent:
             args = dict(parsed["args"])
             if parsed["action"] in ("validate_rules", "show_rules") and forced_kind:
                 args["kind"] = forced_kind
-            observation = self.tools.call(parsed["action"], args)
+            observation = portable(self.tools.call(parsed["action"], args))
             self.record(step, stage, parsed, observation)
             if parsed["action"] == "validate_rules":
                 outcome = self.objective_of(observation)
