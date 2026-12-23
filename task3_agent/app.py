@@ -29,8 +29,8 @@ pre{background:#f4f4f4;padding:8px;overflow:auto;max-height:420px}table{border-c
 <script>
 let name=null;
 document.getElementById('f').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-const r=await fetch('/start',{method:'POST',body:JSON.stringify(d)});name=(await r.json()).name;poll();};
-async function poll(){if(!name)return;const r=await fetch('/status?name='+name);const s=await r.json();
+const r=await fetch('start',{method:'POST',body:JSON.stringify(d)});name=(await r.json()).name;poll();};
+async function poll(){if(!name)return;const r=await fetch('status?name='+name);const s=await r.json();
 document.getElementById('title').textContent=name+(s.running?' (running)':' (finished)');
 document.getElementById('trace').textContent=s.trace;
 let h='';if(s.metrics){h='<table><tr><th>system</th><th>all</th><th>changed</th><th>open</th><th>closed</th></tr>';
