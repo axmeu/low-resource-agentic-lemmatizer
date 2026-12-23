@@ -1,0 +1,175 @@
+{
+  "tools": [
+    {
+      "name": "concordance",
+      "description": "Contexts of a regex in the raw sentences.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "k": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pattern"
+        ]
+      }
+    },
+    {
+      "name": "pairs",
+      "description": "Gold (form, lemma) pairs whose form matches a regex.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "k": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pattern"
+        ]
+      }
+    },
+    {
+      "name": "attested",
+      "description": "Raw-text count of a form, its gold lemma if known, and related forms sharing its beginning.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "stem_candidates",
+      "description": "Candidate lemmas of a form from suffix stripping and gold edit scripts, with raw-text counts of each candidate.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "k": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "edit_scripts",
+      "description": "Inventory of suffix edit scripts (old suffix -> new suffix) seen in the gold pairs, with counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "k": {
+            "type": "integer"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "run_python",
+      "description": "Run Python in a sandbox whose working directory contains seed.json.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    {
+      "name": "validate_rules",
+      "description": "Save and score a rule module on gold and held-out dev pairs. kind: rules (single module), closed (dict CLOSED) or open (lemmatize applied after CLOSED).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "closed",
+              "open"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    {
+      "name": "show_rules",
+      "description": "Source of the best saved version of a track (rules, closed or open).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "closed",
+              "open"
+            ]
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "note",
+      "description": "Store a persistent note.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "list_artefacts",
+      "description": "List persisted artefacts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  ]
+}
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "bëggoon: 7 occurrences in raw text\ncandidates attested in the raw text:\n20 x bëgg (remove -oon, add +)"
+    }
+  ],
+  "isError": false
+}
