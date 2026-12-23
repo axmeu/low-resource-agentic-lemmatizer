@@ -1,0 +1,9 @@
+.hidden/
+results/*
+!results/task1/
+results/task1/*
+!results/task1/cache_*.jsonl
+.env
+data/
+raw/
+__pycache__/

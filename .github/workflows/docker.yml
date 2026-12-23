@@ -1,0 +1,13 @@
+name: docker
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t spelll .
+      - run: docker run --rm spelll bash run_task1.sh
+      - run: |
+          docker run -d --name web -p 127.0.0.1:8000:8000 spelll
+          sleep 3
+          curl --fail http://127.0.0.1:8000/

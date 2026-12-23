@@ -1,0 +1,8 @@
+.git
+.env
+.hidden
+data
+raw
+**/__pycache__
+results/**
+!results/task1/cache_*.jsonl
