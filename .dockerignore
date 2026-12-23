@@ -6,3 +6,4 @@ raw
 **/__pycache__
 results/**
 !results/task1/cache_*.jsonl
+!results/task3/cache_*.jsonl

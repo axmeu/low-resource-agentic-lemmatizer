@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14.7-slim
 WORKDIR /app
 COPY . /app
 RUN bash common/download_data.sh

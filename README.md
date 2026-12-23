@@ -142,3 +142,11 @@ Not verified yet:
 
 - UD Wolof-WTB (Cheikh Bamba Dione), CC BY-SA 4.0: https://universaldependencies.org/treebanks/wo_wtb
 - Wolof Wikipedia, dump of 2026-11-01, CC BY-SA: https://wo.wikipedia.org
+
+## Reproduce the reported results
+
+No API key, GPU or Ollama is needed: LLM replies are replayed from the committed caches. Network access is needed at build time to download UD Wolof-WTB.
+
+    docker build -t spelll .
+    docker run --name spelll-run spelll bash reproduce.sh
+    docker cp spelll-run:/app/results ./results_docker
