@@ -51,7 +51,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     raw = -1 if args.raw == "all" else int(args.raw)
-    task = make_task(args.language, seed=args.seed, n_raw=raw)
+    task = make_task(args.language, seed=args.seed, n_raw=raw, holdout=30)
     toolbox = ToolBox(task, args.workdir)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(toolbox))
     print(f"tool server on http://127.0.0.1:{args.port} ({len(TOOL_SPECS)} tools)", flush=True)

@@ -192,4 +192,4 @@ def print_table(rows):
         )
     first = rows[0][1]
     first = first["score"] if "score" in first else first
-    print(f"\ntest tokens: {first['all']['n']} | lemma!=form: {first['changed']['n']} | open class: {first['open']['n']} | closed class: {first['closed']['n']}")
+    print(f"\ntokens: {first['all']['n']} | lemma!=form: {first['changed']['n']} | open class: {first['open']['n']} | closed class: {first['closed']['n']}")

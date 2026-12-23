@@ -145,7 +145,7 @@ def build_raw(pool, chosen, n_raw, seed):
     return seed_texts + extra
 
 
-def make_task(language, n_sentences=300, n_pairs=100, n_dev=200, seed=0, seed_sampling="token", n_raw=0):
+def make_task(language, n_sentences=300, n_pairs=100, n_dev=200, seed=0, seed_sampling="token", n_raw=0, holdout=0):
     rng = random.Random(seed)
     pool = read_json(language_dir(language) / "pool.json")
     dev = read_json(language_dir(language) / "dev.json")
@@ -158,11 +158,21 @@ def make_task(language, n_sentences=300, n_pairs=100, n_dev=200, seed=0, seed_sa
     seed_forms = {form for form, _ in pairs}
     dev_tokens = [tuple(t[:3]) for s in dev for t in s["tokens"] if t[0] not in seed_forms]
     dev_triples = distinct_triples(dev_tokens, rng, n_dev)
+    upos = {(t[0], t[1]): t[2] for s in chosen for t in s["tokens"]}
     raw_text = build_raw(pool, chosen, n_raw, seed)
     external = language_dir(language) / "external.json"
     if n_raw and os.environ.get("EXTERNAL_RAW") == "1":
         raw_text = raw_text + read_json(external)
     meta = load_meta(language)
+    order = sorted({form for form, _ in pairs})
+    random.Random(seed + 101).shuffle(order)
+    hidden = set()
+    for form in order:
+        if sum(f in hidden for f, _ in pairs) >= holdout:
+            break
+        hidden.add(form)
+    val = [p for p in pairs if p[0] in hidden]
+    pairs = [p for p in pairs if p[0] not in hidden]
     return {
         "language": meta["language"],
         "description": meta["description"],
@@ -170,6 +180,9 @@ def make_task(language, n_sentences=300, n_pairs=100, n_dev=200, seed=0, seed_sa
         "raw_text": raw_text,
         "raw_counts": count_forms(raw_text),
         "seed_pairs": [list(p) for p in pairs],
+        "seed_upos": [upos[tuple(p)] for p in pairs],
+        "val_pairs": [list(p) for p in val or pairs],
+        "val_upos": [upos[tuple(p)] for p in val or pairs],
         "dev_pairs": [[f, l] for f, l, _ in dev_triples],
         "dev_upos": [u for _, _, u in dev_triples],
     }

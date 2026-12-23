@@ -27,7 +27,7 @@ def main():
     lines += ["", "## Dev trajectories of agent runs (design decisions are taken on these, never on test)", ""]
     for history in sorted((OUT / "task3").glob("*/artefacts/history.json")):
         rows = json.loads(history.read_text(encoding="utf-8"))
-        lines += [f"### {history.parent.parent.name}", "", "| version | track | dev all | dev open | dev closed | dev lemma!=form | seed acc |", "|---|---|---|---|---|---|---|"]
+        lines += [f"### {history.parent.parent.name}", "", "| version | track | val all | val open | val closed | val lemma!=form | seed acc |", "|---|---|---|---|---|---|---|"]
         for r in rows:
             lines.append(f"| {r['version']} | {r['track']} | {pct(r['dev_acc'])} | {pct(r['dev_open'])} | {pct(r['dev_closed'])} | {pct(r['dev_changed'])} | {pct(r['seed_acc'])} |")
         lines.append("")

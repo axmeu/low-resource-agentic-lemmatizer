@@ -10,6 +10,7 @@ def main():
         with open(sys.argv[3], encoding="utf-8") as handle:
             for name, value in json.load(handle).items():
                 setattr(builtins, name, value)
+                setattr(sys.modules[__name__], name, value)
     spec = importlib.util.spec_from_file_location("rules", rules_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

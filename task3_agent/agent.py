@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -89,6 +90,8 @@ class ReactAgent:
         system = self.system_text(template, stage)
         messages = [{"role": "system", "content": system}, {"role": "user", "content": first_message}]
         self.best_objective, self.since_best = -1.0, 0
+        every = int(os.environ.get("VALIDATE_EVERY", "3"))
+        idle = 0
         for step in range(1, steps + 1):
             notes = self.notes_reader() if self.notes_reader else ""
             window = self.shrink(messages)
@@ -112,7 +115,7 @@ class ReactAgent:
                 self.stop_reason = "finish"
                 return
             args = dict(parsed["args"])
-            if parsed["action"] == "validate_rules" and forced_kind:
+            if parsed["action"] in ("validate_rules", "show_rules") and forced_kind:
                 args["kind"] = forced_kind
             observation = self.tools.call(parsed["action"], args)
             self.record(step, stage, parsed, observation)
@@ -126,7 +129,11 @@ class ReactAgent:
                     self.stop_reason = "patience"
                     return
             messages.append({"role": "assistant", "content": json.dumps({"thought": (parsed.get("thought") or "")[:300], "action": parsed["action"], "args": {k: (v[:1500] if isinstance(v, str) else v) for k, v in args.items()}}, ensure_ascii=False)})
-            messages.append({"role": "user", "content": str(observation)[:3000]})
+            idle = 0 if parsed["action"] == "validate_rules" else idle + 1
+            reminder = ""
+            if every and idle >= every and "validate_rules" in self.allowed:
+                reminder = f"\n\nYou have not tested any code for {idle} steps. Your next action must be validate_rules, with a complete module in args.code."
+            messages.append({"role": "user", "content": str(observation)[:3000] + reminder})
         self.stop_reason = "max_steps"
 
 

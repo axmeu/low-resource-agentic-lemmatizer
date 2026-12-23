@@ -50,7 +50,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--workdir", default="results/mcp_server")
     args = parser.parse_args()
-    task = make_task(args.language, seed=args.seed, n_raw=-1 if args.raw == "all" else int(args.raw))
+    task = make_task(args.language, seed=args.seed, n_raw=-1 if args.raw == "all" else int(args.raw), holdout=30)
     serve(ToolBox(task, args.workdir))
 
 

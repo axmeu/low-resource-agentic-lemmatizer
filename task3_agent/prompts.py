@@ -14,19 +14,19 @@ Actions:
 - stem_candidates: args {"text": "<form>"}. Candidate lemmas attested in the raw text.
 - edit_scripts: args {"k": <int>}. Suffix edit scripts seen in the gold pairs.
 - run_python: args {"code": "<python>"}. Sandbox with seed.json in the working directory. Print what you want to see.
-- validate_rules: args {"code": "<python>"}. CONTRACT Every call creates a new version; the best version on dev is kept.
+- validate_rules: args {"code": "<python>"}. CONTRACT Every call creates a new version; the best version on the held-out pairs is kept.
 - show_rules: args {}. Source of the best saved version. Call it before editing.
 - note: args {"text": "<text>"}. Persistent notes, shown again at every turn.
-- finish: args {}. Stop when dev accuracy no longer improves.
+- finish: args {}. Stop when accuracy no longer improves.
 
-Feedback: validate_rules reports accuracy on the gold pairs and on held-out dev pairs. In some runs it also lists a few mistaken dev pairs as (form, prediction, gold). Dev accuracy is given overall, for open-class words (nouns, verbs, adjectives, adverbs), for closed-class words (function words) and for words whose lemma differs from the form.
+Feedback: validate_rules reports accuracy on your visible gold pairs and on held-out gold pairs that you cannot see. The final evaluation uses unseen text, so prefer general rules over memorising open-class pairs. In some runs it also lists a few mistaken visible pairs as (form, prediction, gold). Accuracy is given overall, for open-class words (nouns, verbs, adjectives, adverbs), for closed-class words (function words) and for words whose lemma differs from the form.
 
 Keep the code deterministic and fast.STAGE_BLOCK"""
 
 CONTRACT = {
     "rules": "The code must be a self-contained module (standard library only) defining lemmatize(form: str) -> str, where form is lowercase.",
-    "closed": "The code must be a self-contained snippet (standard library only) defining a dict CLOSED mapping lowercase forms to lemmas. The selection score is accuracy on closed-class dev words.",
-    "open": "The code must be a self-contained module (standard library only) defining lemmatize(form: str) -> str. The dict CLOSED is already applied first, so lemmatize only sees forms that are not in CLOSED. The selection score is overall dev accuracy of the combined system.",
+    "closed": "The code must be a self-contained snippet (standard library only) defining a dict CLOSED mapping lowercase forms to lemmas. The selection score is accuracy on closed-class held-out pairs.",
+    "open": "The code must be a self-contained module (standard library only) defining lemmatize(form: str) -> str. The dict CLOSED is already applied first, so lemmatize only sees forms that are not in CLOSED. The selection score is overall accuracy on the held-out pairs of the combined system.",
 }
 
 STAGE = {
@@ -53,9 +53,9 @@ Reply with exactly one JSON object per turn: {"thought": "...", "action": "...",
 
 Actions: validate_rules {"code"}, show_rules {}, run_python {"code"}, attested {"text"}, stem_candidates {"text"}, pairs {"pattern","k"}, note {"text"}, finish {}.
 
-CONTRACT Call show_rules before editing. Call finish when dev accuracy no longer improves.STAGE_BLOCK"""
+CONTRACT Call show_rules before editing. Call finish when accuracy no longer improves.STAGE_BLOCK"""
 
-CRITIC = """You are the CRITIC of a team that builds a lemmatizer for LANGUAGE (DESCRIPTION). You see the validation history and the current best code. Diagnose what limits dev accuracy (open versus closed class, over-stripping versus missed changes) and record concrete next steps with the note action, then call finish.
+CRITIC = """You are the CRITIC of a team that builds a lemmatizer for LANGUAGE (DESCRIPTION). You see the validation history and the current best code. Diagnose what limits accuracy (open versus closed class, over-stripping versus missed changes) and record concrete next steps with the note action, then call finish.
 
 Reply with exactly one JSON object per turn: {"thought": "...", "action": "...", "args": {...}}
 

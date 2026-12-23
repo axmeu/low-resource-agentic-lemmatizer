@@ -43,15 +43,15 @@ class RuleValidator:
         self.store = store
         self.sandbox_dir = sandbox_dir
         self.resources = resources
-        self.dev = [(f, l, u) for (f, l), u in zip(task["dev_pairs"], task["dev_upos"])]
+        self.gold = [(f, l, u) for (f, l), u in zip(task["val_pairs"], task["val_upos"])]
         self.seed_pairs = [tuple(p) for p in task["seed_pairs"]]
 
     def measure(self, path):
-        forms = [f for f, _ in self.seed_pairs] + [f for f, _, _ in self.dev]
+        forms = [f for f, _ in self.seed_pairs] + [f for f, _, _ in self.gold]
         predictions = run_rules(path, forms, resources=self.resources)
         seed_acc = sum(predictions[f] == l for f, l in self.seed_pairs) / len(self.seed_pairs)
-        metrics = score(predictions.__getitem__, self.dev)
-        errors = [(f, predictions[f], l) for f, l, _ in self.dev if predictions[f] != l]
+        metrics = score(predictions.__getitem__, self.gold)
+        errors = [(f, predictions[f], l) for f, l in self.seed_pairs if predictions[f] != l]
         return seed_acc, metrics, errors
 
     def validate(self, code, kind="rules", feedback="score"):
@@ -87,13 +87,13 @@ class RuleValidator:
             self.store.put_json("closed_table.json", table)
         best = self.store.best_entry(kind)
         head = (
-            f"version {version} ({kind}): seed acc {seed_acc:.3f}, dev acc {metrics['all']['acc']:.3f}, "
-            f"dev open-class {metrics['open']['acc']:.3f} (n={metrics['open']['n']}), "
-            f"dev closed-class {metrics['closed']['acc']:.3f} (n={metrics['closed']['n']}), "
-            f"dev lemma!=form {metrics['changed']['acc']:.3f} (n={metrics['changed']['n']}); "
+            f"version {version} ({kind}): visible acc {seed_acc:.3f}, held-out acc {metrics['all']['acc']:.3f}, "
+            f"open-class {metrics['open']['acc']:.3f} (n={metrics['open']['n']}), "
+            f"closed-class {metrics['closed']['acc']:.3f} (n={metrics['closed']['n']}), "
+            f"lemma!=form {metrics['changed']['acc']:.3f} (n={metrics['changed']['n']}); "
             f"best {key} so far {best['objective']:.3f} (v{best['version']})"
         )
         if feedback != "errors":
             return {"ok": True, "improved": improved, "message": head, "entry": entry}
         shown = "\n".join(f"{f} -> {p} (gold {l})" for f, p, l in errors[:8])
-        return {"ok": True, "improved": improved, "message": f"{head}\ndev errors:\n{shown or 'none'}", "entry": entry}
+        return {"ok": True, "improved": improved, "message": f"{head}\nerrors on visible pairs:\n{shown or 'none'}", "entry": entry}
