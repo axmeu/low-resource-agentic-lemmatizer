@@ -8,7 +8,8 @@ IMAGE = os.environ.get("SANDBOX_IMAGE", "python:3.11-slim")
 def run_python(args, cwd, mounts, timeout):
     if os.environ.get("SANDBOX") != "docker":
         return subprocess.run(
-            [sys.executable, "-I", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout
+            [sys.executable, "-s", "-P", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout,
+            env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8", "PYTHONHASHSEED": "0"}
         )
     command = ["docker", "run", "--rm", "--network", "none", "--memory", "512m", "--cpus", "1"]
     translated = list(args)
