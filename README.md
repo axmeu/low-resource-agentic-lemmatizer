@@ -75,7 +75,7 @@ bash run_task2.sh
 This downloads the Wolof Wikipedia dump of 2026-11-01 if `data/wolof/external.json` is missing, then evaluates the lemma candidate tool with and without it. Set `WIKI_DUMP_URL` to use another dump. Wikimedia eventually removes old dumps.
 
 - `morphtools.py`: `ToolBox` with 10 tools (concordance, pairs, attested, stem_candidates, edit_scripts, run_python, validate_rules, show_rules, note, list_artefacts)
-- `validator.py`: scores rules on the gold pairs and on development pairs, with three tracks (`rules`, `closed`, `open`)
+- `validator.py`: scores rules on the visible gold pairs and on the held-out ones (70/30 split of the 100 pairs, no development label), with three tracks (`rules`, `closed`, `open`)
 - `artefacts.py`: versioned artefact store (`*_vN.py`, `best_*.py`, `history.json`, `notes.md`, `closed_table.json`)
 - HTTP API: `python3 -m task2_tools.tool_server --language wolof --port 8765` (GET `/tools`, POST `/call`)
 - MCP server (stdio, JSON-RPC): `python3 -m task2_tools.mcp_server --language wolof`
@@ -95,6 +95,12 @@ python3 -m task3_agent.run_experiment --language wolof --provider ollama --model
 | `--mode multi` | Explorer, Coder and Critic with shared artefacts |
 | `--transport local\|http\|mcp` | three ways to call the same tools |
 | `--provider openai` | GPT as the agent model (paid) |
+| `--reasoning-effort none\|medium` | reasoning effort of the OpenAI model |
+| `--think` | enables reasoning for Qwen3 (disabled by default, not used in the reported runs) |
+| `--steps 30` | step budget (default 15, the reported runs use 30) |
+| `--holdout 30` | pairs hidden from the agent and used to select the best version |
+| `--split dev\|test` | evaluation split (default `dev`) |
+| `--label NAME` | name of the run |
 
 Each run writes `trace.jsonl` (step, thought, action, observation), `diagnostics.json` (unreadable answers), `artefacts/`, `usage.json` and `run.log`. Agent runs are cached too: change `--seed` or add `--no-cache` for a new sample.
 
@@ -121,7 +127,8 @@ Both cache files must be in `results/task1/` at build time for `REPLAY=1`. Witho
 - Confidence intervals: sentence bootstrap. Paired differences are in `analyze_weaknesses.py`.
 - Convention-independent metric: F1 on conflation of form pairs. It is a proxy: no downstream task is implemented.
 - Test outputs were inspected in a first analysis. Design decisions are made on the development set only, and reported test figures should come from frozen configurations.
-- The agent validator scores rules on development labels, so the agent sees more annotation than the 100 pairs given to the baselines.
+- The agent only uses the same 100 pairs as the baselines: 70 visible and 30 held out for version selection. Development labels are only used for the final evaluation of a run.
+- The code written by the model runs in a subprocess with a timeout and a minimal environment. This is not a real isolation: it can still access files and the network.
 
 ## Status
 
@@ -131,12 +138,9 @@ Run on SSP Cloud Onyxia (NVIDIA A2 GPU) with real services:
 - `setup/setup_ollama.sh`
 - Wikipedia download and tool evaluation
 - HTTP tool server startup and `/tools`
-
-Not verified yet:
-
-- agent runs and web interface with a real model
-- MCP server with a third-party MCP client (only tested with the project client)
-- Docker image build (check the `docker.yml` run under GitHub Actions)
+- agent runs (`react`, `react2`, `multi`) and web interface
+- MCP server with the official inspector client (`docs/mcp_check.txt`)
+- Docker image build and reproduction (`.github/workflows/docker.yml`)
 
 ## Data sources
 
@@ -150,3 +154,6 @@ No API key, GPU or Ollama is needed: LLM replies are replayed from the committed
     docker build -t spelll .
     docker run --name spelll-run spelll bash reproduce.sh
     docker cp spelll-run:/app/results ./results_docker
+
+## AI Usage 
+Anthropic Sonnet 5.6 was used to help with the code
