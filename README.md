@@ -1,6 +1,6 @@
 # Agentic lemmatization for a low-resource language: Wolof
 
-AI Agents course project (M2 NLP, Université Paris Cité): topic 1, theme 3 (morphology, inflection, lemmatization). Data: UD Wolof-WTB.
+AI Agents course project from M2 Computational Linguistics, Université Paris Cité (https://github.com/Dinarque/AI_Agents_Paris_Cite): topic 1, theme 3 (morphology, inflection, lemmatization). Data: UD Wolof-WTB.
 
 ```
 common/          data, metrics, LLM clients (OpenAI, Ollama), cache, sandbox, experiment tracking
